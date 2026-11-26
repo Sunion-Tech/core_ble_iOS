@@ -149,6 +149,19 @@ class BluetoothService: NSObject {
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
+    /// 送指令要用的 aes2key。C0 回應之後才有值。
+    /// didConnect 一發生，App 就會看到 .connected；但從 writableCharacteristic 設好到 C0 回應之間，
+    /// aes2key 仍是 nil，這時送指令原本會在 `aes2key!` 閃退。
+    /// 呼叫端要放在 guard 裡，排在改 `action` 之前。理由：握手的 C0/C1 回應只在 `action` 是 `.deviceStatus` 時處理，
+    /// 指令被丟掉時不能把它改掉。
+    func sessionKey(caller: String = #function) -> [UInt8]? {
+        guard let key = aes2key else {
+            bleLog("no-session-key", "\(caller) dropped: token exchange not finished", level: .error)
+            return nil
+        }
+        return key
+    }
+
     func disconnect() {
         
         bleLog("disconnect", "manual disconnect requested, connectedPeripheral=\(connectedPeripheral?.identifier.uuidString ?? "nil"), isScanning=\(centralManager.isScanning)")
@@ -232,50 +245,50 @@ class BluetoothService: NSObject {
     //MARK: -  設定名稱
     
     func setupDeviceName(name: String) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .updateName(nil)
-        let command = CommandService.shared.createAction(with: .D1(name), key: aes2key!)
+        let command = CommandService.shared.createAction(with: .D1(name), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     // MARK: - 是否有AdmonCode
     func isAdminCode() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .isAdminCode(nil)
-        let command = CommandService.shared.createAction(with: .EF, key: aes2key!)
+        let command = CommandService.shared.createAction(with: .EF, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     // MARK: - 設定AdminCode
     func setupAdminCode(Code: String) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .setupAdminCode(nil)
         let adminCode = Code.compactMap{Int(String($0))}
-        let command = CommandService.shared.createAction(with: .C7(adminCode), key: aes2key!)
+        let command = CommandService.shared.createAction(with: .C7(adminCode), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     // MARK: - 編輯AdminCode
     func editAdminCode(oldCode: String, newCode: String) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .editAdminCode(nil)
         let oldDigits = oldCode.compactMap{Int(String($0))}
         let newDigits = newCode.compactMap{Int(String($0))}
         let model = EditAdminCodeModel(oldCode: oldDigits, newCode: newDigits)
-        let command = CommandService.shared.createAction(with: .C8(model), key: aes2key!)
+        let command = CommandService.shared.createAction(with: .C8(model), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     // MARK: - 設定TimeZone
     func setupTimeZone(timezone: String) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         guard let timeZone = TimeZone(identifier: timezone),
@@ -283,7 +296,7 @@ class BluetoothService: NSObject {
         
         action = .setupTimeZone(nil)
         
-        let command = CommandService.shared.createAction(with: .D9(Int32(timeZone.secondsFromGMT()), abbreviation), key: aes2key!)
+        let command = CommandService.shared.createAction(with: .D9(Int32(timeZone.secondsFromGMT()), abbreviation), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
@@ -291,10 +304,10 @@ class BluetoothService: NSObject {
 
     // MARK: - 設定DeviceTime
     func setupDeviceTime() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
-        let command = CommandService.shared.createAction(with: .D3(Date()), key: aes2key!)
+        let command = CommandService.shared.createAction(with: .D3(Date()), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
@@ -302,104 +315,104 @@ class BluetoothService: NSObject {
     
     // MARK: - 取得DeviceName
     func getDeviceName() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .DeviceName(nil)
-        let command = CommandService.shared.createAction(with: .D0, key: aes2key!)
+        let command = CommandService.shared.createAction(with: .D0, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     // MARK: - 編輯Token
     func editToken(model: EditTokenModel) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .editToken(nil)
-        let command =  CommandService.shared.createAction(with: .E7(model), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .E7(model), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     // MARK: - 查詢設定檔
     func getDeviceConfigKD0() {
     
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .deviceSetting(nil)
-        let command =  CommandService.shared.createAction(with: .D4, key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .D4, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     func getDeviceConfigTLR0() {
      
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .deviceSetting(nil)
-        let command =  CommandService.shared.createAction(with: .A0, key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .A0, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     func getDeviceConfig80() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .deviceSetting(nil)
-        let command =  CommandService.shared.createAction(with: .N80, key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .N80, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     // MARK: - 設定設定檔
     func setupDeviceConfig(model: DeviceSetupModel) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         
         action = .config(nil)
         
-        let command =  CommandService.shared.createAction(with: commandType == .D ? .D5(model.D5!) :  .A1(model.A1!), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: commandType == .D ? .D5(model.D5!) :  .A1(model.A1!), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
 
     
     // MARK: - 門向判定
     func boltCheck() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .deviceStatus(nil)
-        let command =  CommandService.shared.createAction(with: .CC, key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .CC, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     // MARK: - 取得裝置狀態
     func getDeviceStatus() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .deviceStatus(nil)
-        let command =  CommandService.shared.createAction(with: commandType == .D ? .D6 : commandType == .A ? .A2: .N82, key: aes2key!)
+        let command =  CommandService.shared.createAction(with: commandType == .D ? .D6 : commandType == .A ? .A2: .N82, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     // MARK: - 開關鎖
     func switchDevice(mode: CommandService.DeviceMode) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .deviceStatus(nil)
         
-        let command =  CommandService.shared.createAction(with: commandType == .D ? .D7(mode) : commandType == .A ? .A3(.lockstate, mode, nil) : .N83(.lockstate, mode, nil), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: commandType == .D ? .D7(mode) : commandType == .A ? .A3(.lockstate, mode, nil) : .N83(.lockstate, mode, nil), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     func switchPlug(mode: CommandService.plugMode) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .deviceStatus(nil)
-        let command =  CommandService.shared.createAction(with: .B1(mode), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .B1(mode), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
@@ -408,21 +421,21 @@ class BluetoothService: NSObject {
     // MARK:  - Log
     // count
     func getLogCount() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .logCount(nil)
-        let command =  CommandService.shared.createAction(with: .E0, key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .E0, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
 
     // data
     func getLog(count: Int) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .log(nil)
-        let command =  CommandService.shared.createAction(with: .E1(count), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .E1(count), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
@@ -430,35 +443,35 @@ class BluetoothService: NSObject {
     // MARK: - Share User
     // count
     func getTokenArray() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .getTokenArray(nil)
-        let command =  CommandService.shared.createAction(with: .E4, key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .E4, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     // data
     func getToken(position: Int) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .getToken(nil)
-        let command =  CommandService.shared.createAction(with: .E5(position), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .E5(position), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     // create
     func createToken(model: AddTokenModel) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .createToken(nil)
-        let command =  CommandService.shared.createAction(with: .E6(model), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .E6(model), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     // delete
     func delToken(model: TokenModel, ownerPinCode: String? = nil) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .delToken(nil)
@@ -466,12 +479,12 @@ class BluetoothService: NSObject {
         if let ownerPinCode = ownerPinCode {
             digit = ownerPinCode.compactMap{Int(String($0))}.map{UInt8($0)}
         }
-        let command =  CommandService.shared.createAction(with: .E8(model, digit), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .E8(model, digit), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     // qrcode
     func getTokenQrCode(barcodeKey: String, tokenIndex: Int, aes1Key: Data, macAddress: String?, uuid: String?, userName: String, modelName: String, deviceName: String) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .getTokenQrCode(nil)
@@ -482,7 +495,7 @@ class BluetoothService: NSObject {
         qrcodeMacAddress = macAddress ?? ""
         qrcodeuuid = uuid ?? ""
         self.barcodeKey = barcodeKey
-        let command =  CommandService.shared.createAction(with: .E5(tokenIndex), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .E5(tokenIndex), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
@@ -492,58 +505,58 @@ class BluetoothService: NSObject {
 
     // MARK: - PinCode
     func getPinCodeArray() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .getPinCodeArray(nil)
-        let command =  CommandService.shared.createAction(with: .EA, key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .EA, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     func getPinCode(position: Int) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .getPinCode(nil)
-        let command =  CommandService.shared.createAction(with: .EB(position), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .EB(position), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     // add / edit
     func pinCodeOption(model: PinCodeManageModel) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .pinCodeoption(nil)
-        let command =  CommandService.shared.createAction(with: .EC(model), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .EC(model), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     func delPinCode(position: Int) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .delPinCode(nil)
-        let command =  CommandService.shared.createAction(with: .EE(position), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .EE(position), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     // MARK :- factory reset
     func factoryReset(adminCode: [Int]) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .factoryReset(nil)
-        let command =  CommandService.shared.createAction(with: .CE(adminCode), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .CE(adminCode), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     func plugFactoryReset() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .factoryReset(nil)
-        let command =  CommandService.shared.createAction(with: .CF, key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .CF, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
@@ -551,60 +564,60 @@ class BluetoothService: NSObject {
     // support type
     
     func getSupportType() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .supportType(nil)
-        let command =  CommandService.shared.createAction(with: .A4, key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .A4, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     func getAccessArray(type: CommandService.AccessTypeMode) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .accessArray(nil)
-        let command =  CommandService.shared.createAction(with: .A5(type), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .A5(type), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     func searchAccess(model: SearchAccessRequestModel) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .searchAccess(nil)
        
-        let command =  CommandService.shared.createAction(with: .A6(model), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .A6(model), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     func accessAction(model: AccessRequestModel) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .accessAction(nil)
         
-        let command =  CommandService.shared.createAction(with: model.accessOption == .add  ? .A7(model) : .A8(model), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: model.accessOption == .add  ? .A7(model) : .A8(model), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     func setupAccess(model: SetupAccessRequestModel) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .setupAccess(nil)
         
-        let command =  CommandService.shared.createAction(with: .A9(model), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .A9(model), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
     func delAccess(model: DelAccessRequestModel) {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .delAccess(nil)
         
-        let command =  CommandService.shared.createAction(with: .AA(model), key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .AA(model), key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
     
