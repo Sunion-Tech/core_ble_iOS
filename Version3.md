@@ -809,7 +809,7 @@ status| UserStatusEnum| available<br>occupiedEnabled<br>occupiedDisabled<br>unkn
 | Parameters | Type | Description |
 | -------- | -------- | -------- |
 | index     | Int     | position of User  |
-|type|CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>unknownEnumValue<br>|
+|type|CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>aliroCredentialIssuerKey<br>aliroEvictableEndpointKey<br>aliroNonEvictableEndpointKey<br>unknownEnumValue<br>|
 
 ###### WeekDayscheduleStructModel
 | Parameters | Type | Description |
@@ -921,7 +921,7 @@ status| UserStatusEnum| available<br>occupiedEnabled<br>occupiedDisabled<br>unkn
 | Parameters | Type | Description |
 | -------- | -------- | -------- |
 | index     | Int     | position of User  |
-|type|CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>unknownEnumValue<br>|
+|type|CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>aliroCredentialIssuerKey<br>aliroEvictableEndpointKey<br>aliroNonEvictableEndpointKey<br>unknownEnumValue<br>|
 
 ##### WeekDayscheduleStructModel
 | Parameters | Type | Description |
@@ -980,7 +980,7 @@ SunionBluetoothTool.shared.Usecase.credential.createorEdit(model: CredentialRequ
 | -------- | -------- | -------- |
 |credientialIndex| int| position of Credential
 |status| UserStatusEnum|available<br>occupiedEnabled<br>occupiedDisabled<br>unknownEnumValue|
-|type|CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>unknownEnumValue|
+|type|CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>aliroCredentialIssuerKey<br>aliroEvictableEndpointKey<br>aliroNonEvictableEndpointKey<br>unknownEnumValue|
 |data|String| value of credential|
 
 ### delete
@@ -1001,7 +1001,7 @@ SunionBluetoothTool.shared.Usecase.credential.setCardFpFace(model: SetupCredenti
 #### SetupCredentialRequestModel
 | Parameters | Type | Description |
 | -------- | -------- | -------- |
-| accessType     |  CredentialStructModel.CredentialTypeEnum    | programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>unknownEnumValue |
+| accessType     |  CredentialStructModel.CredentialTypeEnum    | programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>aliroCredentialIssuerKey<br>aliroEvictableEndpointKey<br>aliroNonEvictableEndpointKey<br>unknownEnumValue |
 |state|setupAccessOption|quit<br>start<br>update
 |index|Int| position of card/fingerpring/face
 
@@ -1050,7 +1050,7 @@ SunionBluetoothTool.shared.Usecase.credential.setCardFpFace(model: SetupCredenti
 |credientialIndex| int| position of Credential
 | userIndex| int | position of user|
 |status| UserStatusEnum|available<br>occupiedEnabled<br>occupiedDisabled<br>unknownEnumValue|
-|type|CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>unknownEnumValue|
+|type|CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>aliroCredentialIssuerKey<br>aliroEvictableEndpointKey<br>aliroNonEvictableEndpointKey<br>unknownEnumValue|
 |credentialData|String| value of credential|
 |credentialDetailStruct| [CredentialDetailStructModel]|[LINK](#CredentialDetailStructModel)|
 
@@ -1059,13 +1059,13 @@ SunionBluetoothTool.shared.Usecase.credential.setCardFpFace(model: SetupCredenti
 | -------- | -------- | -------- |
 |credientialIndex| int| position of Credential
 |status| UserStatusEnum|available<br>occupiedEnabled<br>occupiedDisabled<br>unknownEnumValue|
-|type|CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>unknownEnumValue|
+|type|CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>aliroCredentialIssuerKey<br>aliroEvictableEndpointKey<br>aliroNonEvictableEndpointKey<br>unknownEnumValue|
 |data|String| value of credential|
 
 #### SetupCredentialModel
 | Parameter | Type | Description |
 | -------- | -------- | -------- |
-|type|CredentialStructModel.CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>unknownEnumValue|
+|type|CredentialStructModel.CredentialTypeEnum|programmingPIN<br>pin<br>rfid<br>fingerprint<br>fingerVein<br>face<br>aliroCredentialIssuerKey<br>aliroEvictableEndpointKey<br>aliroNonEvictableEndpointKey<br>unknownEnumValue|
 |state|setupAccessOption|quit<br>start<br>update|
 |status| setupStatusOption|fail<br>success<br>failwithfull|
 |index|Int|position of card/fingerpring/face|
