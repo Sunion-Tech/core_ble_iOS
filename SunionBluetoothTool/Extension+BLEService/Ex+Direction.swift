@@ -11,11 +11,11 @@ extension BluetoothService {
 
     
     func V3checkDoorDirection() {
-        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic else {
+        guard let peripheral = connectedPeripheral, let characteristic = writableCharacteristic, let aes2key = sessionKey() else {
             return
         }
         action = .v3
-        let command =  CommandService.shared.createAction(with: .CC, key: aes2key!)
+        let command =  CommandService.shared.createAction(with: .CC, key: aes2key)
         peripheral.writeValue(command!, for: characteristic, type: .withoutResponse)
     }
 }
