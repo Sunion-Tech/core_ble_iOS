@@ -69,24 +69,7 @@ public class SetupCredentialModel {
     }
     
     private func getType() -> CredentialStructModel.CredentialTypeEnum {
-        guard  let status = response[safe: 0]  else { return .unknownEnumValue }
-        
-        switch status {
-        case 0x00:
-            return .programmingPIN
-        case 0x01:
-            return .pin
-        case 0x02:
-            return .rfid
-        case 0x03:
-            return .fingerprint
-        case 0x04:
-            return .fingerVein
-        case 0x05:
-            return .face
-        default:
-            return .unknownEnumValue
-        }
+        CredentialStructModel.CredentialTypeEnum.from(response[safe: 0])
     }
     
     private func getState() -> setupAccessOption {

@@ -18,8 +18,19 @@ public class CredentialStructModel: NSObject {
         case fingerprint = 0x03
         case fingerVein = 0x04
         case face = 0x05
-        case unknownEnumValue = 0x06
-        
+        // 0x06～0x08：新版 Matter SDK 新增的 Aliro credential；unknownEnumValue 由原本的 0x06 改為 0x09
+        case aliroCredentialIssuerKey = 0x06
+        case aliroEvictableEndpointKey = 0x07
+        case aliroNonEvictableEndpointKey = 0x08
+        case unknownEnumValue = 0x09
+
+        /// 把回應裡的 type byte 解成 enum。缺 byte 或協定未定義的值一律回 `.unknownEnumValue`。
+        /// 所有 credential 回應模型都走這裡，enum 改值時只需改上面的 case。
+        static func from(_ byte: UInt8?) -> CredentialTypeEnum {
+            guard let byte = byte else { return .unknownEnumValue }
+            return CredentialTypeEnum(rawValue: byte) ?? .unknownEnumValue
+        }
+
         public var description: String {
             switch self {
             case .programmingPIN:
@@ -34,6 +45,12 @@ public class CredentialStructModel: NSObject {
                 return "Finger Vein"
             case .face:
                 return "Face"
+            case .aliroCredentialIssuerKey:
+                return "Aliro Credential Issuer Key"
+            case .aliroEvictableEndpointKey:
+                return "Aliro Evictable Endpoint Key"
+            case .aliroNonEvictableEndpointKey:
+                return "Aliro Non-Evictable Endpoint Key"
             case .unknownEnumValue:
                 return "Unknown"
             }
@@ -60,24 +77,7 @@ public class CredentialStructModel: NSObject {
     
 
     private func getCredentialTypeEnum() -> CredentialTypeEnum {
-        guard  let status = response[safe: 0]  else { return .unknownEnumValue }
-        
-        switch status {
-        case 0x00:
-            return .programmingPIN
-        case 0x01:
-            return .pin
-        case 0x02:
-            return .rfid
-        case 0x03:
-            return .fingerprint
-        case 0x04:
-            return .fingerVein
-        case 0x05:
-            return .face
-        default:
-            return .unknownEnumValue
-        }
+        CredentialTypeEnum.from(response[safe: 0])
     }
     
     private func getIndex() -> Int? {
